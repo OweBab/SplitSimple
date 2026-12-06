@@ -6,6 +6,7 @@
   const el = {
     themeToggle: document.getElementById('themeToggle'),
     themeLabel: document.getElementById('themeLabel'),
+    loadExampleBtn: document.getElementById('loadExampleBtn'),
     personName: document.getElementById('personName'),
     addPersonBtn: document.getElementById('addPersonBtn'),
     peopleError: document.getElementById('peopleError'),
@@ -16,6 +17,7 @@
     splitAmong: document.getElementById('splitAmong'),
     selectAllSplit: document.getElementById('selectAllSplit'),
     selectNoneSplit: document.getElementById('selectNoneSplit'),
+    splitPreview: document.getElementById('splitPreview'),
     addExpenseBtn: document.getElementById('addExpenseBtn'),
     expenseError: document.getElementById('expenseError'),
     totalValue: document.getElementById('totalValue'),
@@ -94,20 +96,44 @@
 
   // ---------- People ----------
   function addPerson() {
-    const name = el.personName.value.trim();
+    const raw = el.personName.value.trim();
     el.peopleError.textContent = '';
-    if (!name) {
+    if (!raw) {
       el.peopleError.textContent = 'Enter a name.';
       return;
     }
-    if (state.people.some(p => p.name.toLowerCase() === name.toLowerCase())) {
-      el.peopleError.textContent = 'That name is already in the list.';
+
+    const parts = raw.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
+    if (parts.length === 0) {
+      el.peopleError.textContent = 'Enter a name.';
       return;
     }
-    state.people.push({ id: uid(), name });
+
+    let added = 0;
+    const skipped = [];
+    parts.forEach(name => {
+      const exists = state.people.some(p => p.name.toLowerCase() === name.toLowerCase());
+      if (exists) {
+        skipped.push(name);
+        return;
+      }
+      state.people.push({ id: uid(), name });
+      added++;
+    });
+
+    if (added === 0) {
+      el.peopleError.textContent = 'Those names are already in the list.';
+      return;
+    }
+
+    if (skipped.length > 0) {
+      el.peopleError.textContent = 'Added ' + added + '. Skipped duplicates: ' + skipped.join(', ') + '.';
+    }
+
     el.personName.value = '';
     saveState();
     render();
+    updateSplitPreview();
   }
 
   function removePerson(id) {
@@ -175,6 +201,8 @@
     // Keep payer and split selection for convenience
     saveState();
     render();
+    updateSplitPreview();
+    el.expenseDesc.focus();
   }
 
   function deleteExpense(id) {
@@ -252,6 +280,27 @@
     return state.expenses.reduce((sum, e) => sum + e.amountCents, 0);
   }
 
+  function updateSplitPreview() {
+    const amount = Number(el.expenseAmount.value);
+    const selected = Array.from(el.splitAmong.querySelectorAll('input[type="checkbox"]:checked')).length;
+
+    if (!el.expenseAmount.value || !Number.isFinite(amount) || amount <= 0) {
+      el.splitPreview.textContent = selected > 0
+        ? 'Split between ' + selected + ' person' + (selected === 1 ? '' : 's') + '.'
+        : 'Enter an amount to see the split.';
+      return;
+    }
+
+    if (selected === 0) {
+      el.splitPreview.textContent = 'Choose at least one person to split this expense.';
+      return;
+    }
+
+    const cents = Math.round(amount * 100);
+    const perPerson = cents / selected;
+    el.splitPreview.textContent = formatMoney(cents) + ' total · ' + formatMoney(Math.floor(perPerson)) + (perPerson % 1 !== 0 ? '–' + formatMoney(Math.ceil(perPerson)) : '') + ' each (' + selected + ' person' + (selected === 1 ? '' : 's') + ').';
+  }
+
   // ---------- Render ----------
   function render() {
     renderPeople();
@@ -259,6 +308,7 @@
     renderSplitAmong();
     renderSummary();
     renderExpenses();
+    updateSplitPreview();
   }
 
   function renderPeople() {
@@ -299,18 +349,23 @@
       return;
     }
 
-    const existingChecked = new Set(
-      Array.from(el.splitAmong.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value)
-    );
-    const hadAny = el.splitAmong.querySelectorAll('input[type="checkbox"]').length > 0;
+    const existingBoxes = Array.from(el.splitAmong.querySelectorAll('input[type="checkbox"]'));
+    const existingChecked = new Set(existingBoxes.filter(cb => cb.checked).map(cb => cb.value));
+    const existingIds = new Set(existingBoxes.map(cb => cb.value));
+    const hadAny = existingBoxes.length > 0;
 
     el.splitAmong.innerHTML = state.people.map(p => {
-      const checked = hadAny ? existingChecked.has(p.id) : true;
+      // Default: checked. If there were existing boxes, keep their state; new people default to checked.
+      const checked = hadAny ? (existingIds.has(p.id) ? existingChecked.has(p.id) : true) : true;
       return '<label class="split-option">' +
         '<input type="checkbox" value="' + escapeHtml(p.id) + '"' + (checked ? ' checked' : '') + '>' +
         '<span>' + escapeHtml(p.name) + '</span>' +
       '</label>';
     }).join('');
+
+    el.splitAmong.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+      cb.addEventListener('change', updateSplitPreview);
+    });
   }
 
   function renderSummary() {
@@ -440,12 +495,38 @@
     document.body.removeChild(ta);
   }
 
+  function loadExample() {
+    if (state.people.length > 0 || state.expenses.length > 0) {
+      const ok = window.confirm('Replace the current list with an example?');
+      if (!ok) return;
+    }
+
+    const alex = { id: uid(), name: 'Alex' };
+    const sam = { id: uid(), name: 'Sam' };
+    const jordan = { id: uid(), name: 'Jordan' };
+    state.people = [alex, sam, jordan];
+    state.expenses = [
+      { id: uid(), description: 'Groceries', amountCents: 8400, paidBy: alex.id, splitAmong: [alex.id, sam.id, jordan.id], createdAt: Date.now() },
+      { id: uid(), description: 'Taxi', amountCents: 3600, paidBy: sam.id, splitAmong: [alex.id, sam.id, jordan.id], createdAt: Date.now() },
+      { id: uid(), description: 'Coffee', amountCents: 1200, paidBy: jordan.id, splitAmong: [sam.id, jordan.id], createdAt: Date.now() }
+    ];
+
+    saveState();
+    render();
+    updateSplitPreview();
+  }
+
   function resetAll() {
     if (!window.confirm('Reset everything? This will remove all people and expenses.')) return;
     state.people = [];
     state.expenses = [];
+    el.expenseDesc.value = '';
+    el.expenseAmount.value = '';
+    el.peopleError.textContent = '';
+    el.expenseError.textContent = '';
     saveState();
     render();
+    updateSplitPreview();
   }
 
   // ---------- Events ----------
@@ -464,14 +545,18 @@
 
     el.addExpenseBtn.addEventListener('click', addExpense);
     el.expenseDesc.addEventListener('input', () => { el.expenseError.textContent = ''; });
-    el.expenseAmount.addEventListener('input', () => { el.expenseError.textContent = ''; });
+    el.expenseAmount.addEventListener('input', () => { el.expenseError.textContent = ''; updateSplitPreview(); });
 
     el.selectAllSplit.addEventListener('click', () => {
       el.splitAmong.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = true; });
+      updateSplitPreview();
     });
     el.selectNoneSplit.addEventListener('click', () => {
       el.splitAmong.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = false; });
+      updateSplitPreview();
     });
+
+    el.loadExampleBtn.addEventListener('click', loadExample);
 
     el.copySummaryBtn.addEventListener('click', copySummary);
     el.resetBtn.addEventListener('click', resetAll);
@@ -481,6 +566,7 @@
     renderTheme();
     bindEvents();
     render();
+    updateSplitPreview();
     registerServiceWorker();
   }
 

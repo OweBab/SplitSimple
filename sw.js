@@ -1,5 +1,5 @@
 /* Simple offline cache for SplitSimple */
-const CACHE_NAME = 'splitsimple-v1';
+const CACHE_NAME = 'splitsimple-v2';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './favicon.svg', './manifest.json'];
 
 self.addEventListener('install', (event) => {

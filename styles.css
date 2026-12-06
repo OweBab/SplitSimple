@@ -76,6 +76,7 @@ p, h1, h2, h3 { margin: 0; }
 .intro { margin-bottom: 24px; max-width: 700px; }
 .intro h1 { font-size: 1.9rem; line-height: 1.2; letter-spacing: -0.02em; margin-bottom: 10px; }
 .intro-sub { font-size: 0.96rem; line-height: 1.75; color: var(--text-muted); }
+.intro-actions { margin-top: 14px; }
 
 .layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 28px; align-items: start; margin-bottom: 24px; }
 .left-col, .right-col { display: flex; flex-direction: column; gap: 24px; }
@@ -97,8 +98,10 @@ p, h1, h2, h3 { margin: 0; }
 .text-input:hover { border-color: var(--border-light); }
 .text-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
+.field-hint { margin-top: 10px; font-size: 0.8rem; color: var(--text-soft); }
 .inline-error { min-height: 1.2em; margin-top: 10px; font-size: 0.84rem; color: var(--danger); }
 .inline-error:empty { min-height: 0; margin-top: 0; }
+.split-preview { margin-top: 12px; font-size: 0.84rem; color: var(--text-muted); min-height: 1.2em; }
 
 .people-list { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .person-chip {

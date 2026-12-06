@@ -29,6 +29,9 @@
       <section class="intro">
         <h1>Split a bill</h1>
         <p class="intro-sub">Add people, add expenses, and see who owes who. Everything stays in your browser.</p>
+        <div class="intro-actions">
+          <button class="btn btn-secondary btn-small" id="loadExampleBtn" type="button">Load example</button>
+        </div>
       </section>
 
       <div class="layout">
@@ -41,10 +44,11 @@
               </div>
             </div>
             <div class="add-row">
-              <label class="sr-only" for="personName">Name</label>
-              <input type="text" id="personName" class="text-input" placeholder="Name (e.g. Alex)" maxlength="40">
-              <button class="btn btn-primary" id="addPersonBtn" type="button">Add person</button>
+              <label class="sr-only" for="personName">Names</label>
+              <input type="text" id="personName" class="text-input" placeholder="Add names (e.g. Alex, Sam, Jordan)" maxlength="120">
+              <button class="btn btn-primary" id="addPersonBtn" type="button">Add</button>
             </div>
+            <p class="field-hint">Tip: add several at once with commas.</p>
             <p class="inline-error" id="peopleError" role="status" aria-live="polite"></p>
             <div id="peopleList" class="people-list" aria-label="People list"></div>
           </section>
@@ -84,6 +88,7 @@
               <div id="splitAmong" class="split-among" aria-label="Split between people">
                 <p class="muted-note">Add people to choose who this expense is for.</p>
               </div>
+              <p class="split-preview" id="splitPreview">Enter an amount to see the split.</p>
             </div>
 
             <div class="form-actions">
